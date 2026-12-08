@@ -37,6 +37,8 @@ export function rng(seed: number): () => number {
 export class Player {
   private prev: Chord = [60 - LO];
   private heard = false;
+  /** How likely each of the 88 keys was at the last press: what the scene shows. */
+  readonly odds = new Float32Array(NP);
   constructor(readonly net: Net, private mood: Mood, private rnd: () => number = Math.random) { this.setMood(mood); }
   get lastTop() { return this.prev[0] + LO; }
 
@@ -72,6 +74,9 @@ export class Player {
         if (!mood.home.includes((i + LO) % 12)) score[i] -= mood.pull;
         if (want !== null) score[i] -= ((i - want) / 9) ** 2; // the same place should sound like the same place
       }
+    let mx = -Infinity, sum = 0; for (const v of score) if (v > mx) mx = v;
+    for (let i = 0; i < NP; i++) sum += this.odds[i] = Math.exp((score[i] - mx) / mood.temp);
+    for (let i = 0; i < NP; i++) this.odds[i] /= sum;
     const out: Chord = [sample(score, mood.temp, this.rnd)];
     // Force thickens the harmony: a light touch stays thin.
     const want2 = 1 + Math.round(force * (K - 1));
@@ -91,6 +96,8 @@ export class Player {
     this.prev = out;
     return out.map((n) => n + LO);
   }
+  /** One-switch play: you give the moment and the force, the model gives the shape. */
+  tap(gap: number, force: number) { this.net.next(this.prev); return this.press((sample(this.net.nextG, 0.8, this.rnd) - 3) as Move, gap, force, 0.5); }
   /** The duet partner's answer: your rhythm, its own shape, then home. Offsets in seconds. */
   answer(gaps: number[], forces: number[], count: number): { at: number; notes: number[]; force: number }[] {
     const out: { at: number; notes: number[]; force: number }[] = []; let at = 0;

@@ -1,0 +1,41 @@
+"use client";
+import { animate, stagger } from "animejs"; import Link from "next/link"; import { useEffect, useRef, useState } from "react"; import { moodOf } from "@/engine/moods"; import VariableProximity from "./reactbits/VariableProximity"; import { Sound } from "./Sound"; import { HOME, usePlay } from "./usePlay";
+const NOTE = ["C", "C sharp", "D", "E flat", "E", "F", "F sharp", "G", "A flat", "A", "B flat", "B"];
+// data/proof.json: 117 unseen Beethoven and Schubert recordings, 215,186 presses
+const PROOF = [{ name: "This AI", v: 70.0, note: "It chose the exact note the pianist played 70.0% of the time, from the same up-or-down hints." }, { name: "Careful rules", v: 53.4, note: "Music rules counted from the same training pieces: 53.4%." }, { name: "Snap to scale", v: 48.7, note: "What most easy-play apps do, keeping you inside a scale: 48.7%." }];
+export default function Story() {
+  const p = usePlay(false), [scene, setScene] = useState(0), sceneRef = useRef(0), [pick, setPick] = useState(0), [mood, setMood] = useState<ReturnType<typeof moodOf> | null>(null), odds = useRef<Float32Array | null>(null), bars = useRef<HTMLDivElement>(null);
+  const { field, one, onOdds, inst, live } = p;
+  useEffect(() => { setMood(moodOf(new Date())); }, []);
+  useEffect(() => {
+    const show = () => { const s = sceneRef.current, f = field.current; if (!f) return; if (s === 1) { const o = odds.current; f.levels(o ? Array.from(o, (v) => Math.min(1.15, 0.12 + Math.pow(v, 0.45) * 1.15)) : null); } else f.levels(null); one.current = s === 3; };
+    onOdds.current = (o) => { odds.current = o; if (sceneRef.current === 1) show(); };
+    if (inst.current?.player && !odds.current) { const pl = inst.current.player; pl.press(1, 0.5, 0.5, 0.5); odds.current = pl.odds.slice(); }
+    const scroll = () => { const els = document.querySelectorAll<HTMLElement>(".scene"), y = scrollY; let prog = 0; els.forEach((e, i) => { const n = els[i + 1]; const a = e.offsetTop; if (y >= a) { const len = (n ? n.offsetTop : document.body.scrollHeight) - a, hold = 0.35; prog = i + Math.max(0, Math.min(1, ((y - a) / len - hold) / (1 - hold))); } }); if (field.current) field.current.progress = Math.min(els.length - 1, prog); const s = Math.min(els.length - 1, Math.round(prog)); if (s !== sceneRef.current) { sceneRef.current = s; setScene(s); show(); } };
+    const late = setInterval(() => { if (inst.current?.player && !odds.current) { const pl = inst.current.player; pl.press(1, 0.5, 0.5, 0.5); odds.current = pl.odds.slice(); show(); } }, 800);
+    addEventListener("scroll", scroll, { passive: true }); scroll(); show(); return () => { clearInterval(late); removeEventListener("scroll", scroll); };
+  }, [field, one, onOdds, inst, live]);
+  useEffect(() => { if (scene === 4 && bars.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) animate(bars.current.children, { scaleY: [0.05, 1], duration: 900, delay: stagger(120), ease: "outElastic(1, .7)" }); }, [scene]);
+  // a silent breath of wind until someone plays
+  useEffect(() => { if (p.last || !live) return; const t = setInterval(() => field.current?.strike(50 + Math.floor(Math.random() * 30), 0.3, "you", true, false), 2600); return () => clearInterval(t); }, [p.last, live, field]);
+  const L = p.last;
+  return <>
+    <div ref={p.box} className={`field${live ? " live" : ""}`} aria-hidden="true" />
+    <header className="top"><Link href="/" className="name">Easy Instrument</Link><div className="set"><Sound p={p} /><Link href="/play" className="btn hot">Play now</Link></div></header>
+    <main className="story" data-scene={scene}>
+      <section className="scene"><div className="pin"><h1 className="loud say"><VariableProximity label="Anybody can play this." fromFontVariationSettings="'wght' 760, 'wdth' 84" toFontVariationSettings="'wght' 900, 'wdth' 140" radius={240} falloff="gaussian" style={{ fontFamily: "inherit" }} /></h1>
+        <div className="card"><p><b>{p.status === "tuning" ? "Warming up the piano..." : p.status === "failed" ? "The piano didn't load. Check your connection and tap again." : L?.who === "you" ? "That's you playing." : "Tap the grass, or sweep across it."}</b> {L ? "Pause for a second and it answers." : <>A small AI turns every touch into piano.</>}</p><p className="desk">Or press <span className="keys">{[...HOME].map((k) => <kbd key={k} className={p.held === k ? "on" : ""}>{k.toUpperCase()}</kbd>)}</span></p></div></div></section>
+      <section className="scene"><div className="pin"><h2 className="loud say mid">You choose up or down. It finds the note.</h2>
+        <div className="card right"><p>Taller plumes are notes it thinks fit next. Play, and watch it change its mind.</p><p className="read" aria-live="off">{L && L.who === "you" ? <>It chose <b>{NOTE[L.notes[0] % 12]}</b> out of 88 notes in <b>{L.ms.toFixed(1)} ms</b>.</> : <>It weighs all 88 notes on every press.</>}</p><div className="set"><button className="btn" onClick={() => inst.current?.press(0.3, 0.5)}>Go low</button><button className="btn" onClick={() => inst.current?.press(0.75, 0.5)}>Go high</button></div></div></div></section>
+      <section className="scene"><div className="pin"><h2 className="loud say mid">Stop, and it answers you.</h2><div className="card"><p>It borrows your rhythm and plays something new back. Interrupt whenever you like.</p><div className="set"><button className="btn hot" onClick={() => { void inst.current?.lead().catch(() => {}); }}>{p.status === "answering" ? "It's playing..." : "Let it start"}</button></div></div></div></section>
+      <section className="scene"><div className="pin"><h2 className="loud say mid">One button is enough.</h2><button className="big" onClick={() => inst.current?.press(null, 0.6)}>Press</button><div className="card"><p>One finger, one switch, one key. You give it the moment; it finds the tune. Always free.</p></div></div></section>
+      <section className="scene"><div className="pin"><h2 className="loud say mid">How often does it find the pianist&apos;s note?</h2>
+        <div className="proof"><div className="bars" ref={bars}>{PROOF.map((x, i) => <button key={x.name} className="bar" aria-pressed={pick === i} style={{ height: `${x.v}%` }} onPointerEnter={() => setPick(i)} onFocus={() => setPick(i)} onClick={() => setPick(i)}><b>{x.v.toFixed(0)}%</b><span>{x.name}</span></button>)}</div>
+        <div className="card right"><p aria-live="polite">{PROOF[pick].note}</p><div className="set"><button className="btn" disabled={!inst.current?.taps.length} onClick={() => inst.current?.plain()}>{L ? "Hear your taps without the AI" : "Play first, then compare"}</button></div>
+          <p className="small">It missed one target: in 9 of 300 test runs (3.0%) it played a long passage from its training music, all public domain. Our limit was 2%.</p>
+          <details><summary>How we tested, and where it falls short</summary><ul><li>215,186 notes in 117 real Beethoven and Schubert recordings. It never trained on either composer.</li><li>It follows your hand&apos;s rise and fall far more than your rhythm.</li><li>No outside listener has judged how it sounds yet.</li></ul></details></div></div></div></section>
+      <section className="scene"><div className="pin"><h2 className="loud say mid">{L ? "Every note you played is up there." : "Every note you play hangs up there."}</h2>
+        <div className="card"><p>{mood ? <><b>Today&apos;s mood: {mood.name}.</b> {mood.line} Tomorrow brings a new one.</> : "A new mood every day."}</p><div className="set"><Link href="/play" className="btn hot">Play today&apos;s mood</Link></div><p className="small">Free: playing, duet, one button and saving. Plus, planned at $4 a month: past moods, more instruments, MIDI files.</p><p className="small">Your playing stays on this device. No microphone, no camera. Piano samples: Salamander Grand by Alexander Holm, CC BY 3.0. Trained on PDMX and MusicNet, CC BY 4.0.</p></div></div></section>
+    </main>
+  </>;
+}

@@ -1,0 +1,1 @@
+cd ../review/shots; ffmpeg -v error -y -pattern_type glob -i 'desk*.jpg' -vf "scale=720:-1,tile=2x4" -frames:v 1 ../desk.png;  ffmpeg -v error -y -pattern_type glob -i 'phone*.jpg' -vf "scale=320:-1,tile=8x1" -frames:v 1 ../phone.png

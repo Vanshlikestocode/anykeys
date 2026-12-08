@@ -2,18 +2,18 @@
 const FILES = ["A0","C1","Ds1","Fs1","A1","C2","Ds2","Fs2","A2","C3","Ds3","Fs3","A3","C4","Ds4","Fs4","A4","C5","Ds5","Fs5","A5","C6","Ds6","Fs6","A6","C7","Ds7","Fs7","A7","C8"];
 const midiOf = (i: number) => 21 + i * 3;
 export class Piano {
-  readonly ctx: AudioContext; readonly out: GainNode; private bus: GainNode; private soft: GainNode;
+  readonly ctx: AudioContext; readonly out: GainNode; private master: GainNode; private bus: GainNode; private soft: GainNode;
   private buf = new Map<number, AudioBuffer>(); private live: { g: GainNode; s: AudioBufferSourceNode; until: number }[] = [];
   private tape: MediaStreamAudioDestinationNode | null = null;
   constructor() {
     // Smallest buffer on computers (saves 11 ms here); phones keep the safer one so they do not crackle.
     this.ctx = new AudioContext({ latencyHint: matchMedia("(pointer: coarse)").matches ? "interactive" : 0 });
-    const c = this.ctx; this.out = c.createGain(); this.bus = c.createGain(); this.soft = c.createGain();
+    const c = this.ctx; this.out = c.createGain(); this.master = c.createGain(); this.bus = c.createGain(); this.soft = c.createGain();
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; lim.attack.value = 0.002; lim.release.value = 0.2;
     const rev = c.createConvolver(); rev.buffer = this.room(); const wet = c.createGain(); wet.gain.value = 0.32;
     // dry path skips the compressor's look-ahead delay
-    this.bus.connect(this.out); this.bus.gain.value = 0.62; this.soft.connect(rev); this.bus.connect(this.soft); this.soft.gain.value = 1;
-    rev.connect(wet); wet.connect(lim); lim.connect(this.out); this.out.connect(c.destination);
+    this.master.connect(this.out); this.bus.connect(this.master); this.bus.gain.value = 0.62; this.soft.connect(rev); this.bus.connect(this.soft); this.soft.gain.value = 1;
+    rev.connect(wet); wet.connect(lim); lim.connect(this.master); this.out.connect(c.destination);
   }
   /** A made room: decaying noise, darker as it fades. */
   private room() {
@@ -50,8 +50,8 @@ export class Piano {
   }
   hush() { const t = this.ctx.currentTime; for (const x of this.live) { x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, 0.08); } this.live = []; }
   volume(v: number) { this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); }
-  /** Records only what this instrument plays. Never the microphone. */
-  stream() { if (!this.tape) { this.tape = this.ctx.createMediaStreamDestination(); this.bus.connect(this.tape); const w = this.ctx.createGain(); this.out.connect(w); } return this.tape.stream; }
+  /** Records only what this instrument plays, before the volume control. Never the microphone. */
+  stream() { if (!this.tape) { this.tape = this.ctx.createMediaStreamDestination(); this.master.connect(this.tape); } return this.tape.stream; }
 }
 /** mp3 encoders add silence at the front; that silence is delay you can feel. */
 export function trim(b: AudioBuffer, ctx: BaseAudioContext): AudioBuffer {
