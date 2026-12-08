@@ -55,6 +55,8 @@ two composers are removed from training completely, and any training piece shari
 A second test uses held-out PDMX pieces. MAESTRO, SUPRA, Aria-MIDI, PianoCoRe and SMD are non-commercial: not used. GiantMIDI and
 ATEPP say CC BY 4.0 but are machine transcriptions of commercial recordings, made by transcribers trained on MAESTRO: not used.
 
+*Data change on 2026-12-08, before training: the first filter found only 942 scores, so named fiddle and harp composers (O'Carolan, Gow, Marshall), keyboard parts, and MusicNet's Bach piano recordings were added to training. Tests and pass marks are unchanged.*
+
 **Gesture.** Each moment of a real performance becomes: gap since the last press, plus one of seven moves of the top note (same;
 step 1-2, skip 3-5, or leap 6+ semitones, up or down). The model sees only its own past notes plus the gesture.
 
