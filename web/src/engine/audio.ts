@@ -6,6 +6,7 @@ export class Piano {
   private buf = new Map<number, AudioBuffer>(); private live: { g: GainNode; s: AudioBufferSourceNode; until: number }[] = [];
   private tape: MediaStreamAudioDestinationNode | null = null;
   constructor() {
+    const ses = (navigator as { audioSession?: { type: string } }).audioSession; if (ses) ses.type = "playback"; // iPhones: sound even with the silent switch on
     // Smallest buffer on computers (saves 11 ms here); phones keep the safer one so they do not crackle.
     this.ctx = new AudioContext({ latencyHint: matchMedia("(pointer: coarse)").matches ? "interactive" : 0 });
     const c = this.ctx; this.out = c.createGain(); this.master = c.createGain(); this.bus = c.createGain(); this.soft = c.createGain();
@@ -13,8 +14,9 @@ export class Piano {
     const rev = c.createConvolver(); rev.buffer = this.room(); const wet = c.createGain(); wet.gain.value = 0.32;
     // dry path skips the compressor's look-ahead delay
     this.master.connect(this.out); this.bus.connect(this.master); this.bus.gain.value = 0.62; this.soft.connect(rev); this.bus.connect(this.soft); this.soft.gain.value = 1;
-    rev.connect(wet); wet.connect(lim); lim.connect(this.master); this.out.connect(c.destination);
+    rev.connect(wet); wet.connect(lim); lim.connect(this.master); this.clip(this.out, c.destination);
   }
+  private clip(from: AudioNode, to: AudioNode) { const q = this.ctx.createGain(), s = this.ctx.createWaveShaper(); q.gain.value = 0.25; s.curve = softClip(); from.connect(q).connect(s).connect(to); }
   /** A made room: decaying noise, darker as it fades. */
   private room() {
     const c = this.ctx, n = Math.floor(c.sampleRate * 2.6), b = c.createBuffer(2, n, c.sampleRate);
@@ -46,13 +48,15 @@ export class Piano {
     s.connect(f).connect(g).connect(this.bus); s.start(t); s.stop(t + hold + 3);
     this.live.push({ g, s, until: t + hold + 3 }); s.onended = () => { g.disconnect(); };
     this.live = this.live.filter((x) => x.until > c.currentTime);
-    while (this.live.length > 40) { const x = this.live.shift()!; x.g.gain.cancelScheduledValues(c.currentTime); x.g.gain.setTargetAtTime(0, c.currentTime, 0.03); }
+    while (this.live.length > 40) { const x = this.live.shift()!; x.g.gain.cancelScheduledValues(c.currentTime); x.g.gain.setTargetAtTime(0, c.currentTime, 0.03); x.s.stop(c.currentTime + 0.2); }
   }
-  hush() { const t = this.ctx.currentTime; for (const x of this.live) { x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, 0.08); } this.live = []; }
+  hush() { const t = this.ctx.currentTime; for (const x of this.live) { x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, 0.08); x.s.stop(t + 0.5); } this.live = []; }
   volume(v: number) { this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); }
   /** Records only what this instrument plays, before the volume control. Never the microphone. */
-  stream() { if (!this.tape) { this.tape = this.ctx.createMediaStreamDestination(); this.master.connect(this.tape); } return this.tape.stream; }
+  stream() { if (!this.tape) { this.tape = this.ctx.createMediaStreamDestination(); this.clip(this.master, this.tape); } return this.tape.stream; }
 }
+/** Rounds off loud chords instead of crackling, with no look-ahead delay. Takes input at a quarter size. */
+function softClip() { const n = 4097, o = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 4, a = Math.abs(x); o[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.3 * Math.tanh((a - 0.7) / 0.3)); } return o; }
 /** mp3 encoders add silence at the front; that silence is delay you can feel. */
 export function trim(b: AudioBuffer, ctx: BaseAudioContext): AudioBuffer {
   const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.004) i++;

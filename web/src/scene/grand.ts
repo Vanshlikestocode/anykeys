@@ -7,13 +7,13 @@ export const LOOKS: Record<string, Look> = {
   cinnabar: { velvet: "#c2261a", fold: "#1c0303", lamp: "#ffd9a8", you: "#ffd23f", partner: "#7fe8ff" },
   peacock: { velvet: "#0f6f8c", fold: "#03161f", lamp: "#ffe0c0", you: "#ff9a3d", partner: "#c8ff5a" },
 };
-type V3 = [number, number, number]; type Shot = { eye: V3; look: V3; odds: number; open: number };
+type V3 = [number, number, number]; type Shot = { eye: V3; look: V3; odds: number; open: number; phone?: { eye: V3; look: V3 } };
 const SHOTS: Shot[] = [
   { eye: [0, 4.3, 10], look: [0, 2.35, -2], odds: 0, open: 0 },
   { eye: [0.6, 2.7, 5.4], look: [0, 1.75, -1.2], odds: 1, open: 0 },
-  { eye: [-5.2, 3.1, 4.4], look: [1.6, 2.3, -4], odds: 0, open: 0 },
-  { eye: [1.4, 3.1, 4.6], look: [0.2, 1.2, -0.6], odds: 0, open: 0 },
-  { eye: [2.2, 6.2, 7.2], look: [0, 3.1, -5], odds: 0, open: 0 },
+  { eye: [-5.2, 3.1, 4.4], look: [1.6, 2.3, -4], odds: 0, open: 0, phone: { eye: [-2.4, 3.6, 5.6], look: [0.2, 1.1, -0.4] } },
+  { eye: [1.4, 3.1, 4.6], look: [0.2, 1.2, -0.6], odds: 0, open: 0, phone: { eye: [0.6, 3.4, 6.2], look: [0.1, 2, -0.6] } },
+  { eye: [2.2, 6.2, 7.2], look: [0, 3.1, -5], odds: 0, open: 0, phone: { eye: [1, 6, 8], look: [0, 1.6, -3] } },
   { eye: [0, 3.5, 10.4], look: [0, 4.2, -8], odds: 0, open: 1 },
 ];
 const STAGE: Shot = { eye: [0, 5.4, 8.6], look: [0, 1.35, -1.4], odds: 0, open: 0 };
@@ -23,7 +23,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t, ease = (t: nu
 export const KEY_X: number[] = (() => { const o: number[] = []; let w = 0; for (let m = 21; m <= 108; m++) { if (isBlack(m)) o.push((w - 26) * W); else { o.push((w + 0.5 - 26) * W); w++; } } return o; })();
 const CURTAIN = {
   vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: /* glsl */ `precision highp float; varying vec3 vW; uniform float uT,uOpen; uniform vec4 uWave[${WAVES}]; uniform vec3 cV,cF,cL,cYou,cPart;
+  fragmentShader: /* glsl */ `precision highp float; varying vec3 vW; uniform float uT,uOpen,uTurn; uniform vec4 uWave[${WAVES}]; uniform vec3 cV,cF,cL,cYou,cPart;
 float wave(float x,float y){ float a=0.; for(int i=0;i<${WAVES};i++){ vec4 q=uWave[i]; if(q.y>5.)continue; float d=abs(x-q.x)-q.y*3.2; a+=exp(-d*d*.9)*exp(-q.y*1.1)*abs(q.z)*sin(d*3.); } return a; }
 float fold(float x,float y){ float b=smoothstep(14.,-2.,y); float s=x*3.1+sin(x*.43)*2.2+sin(y*.22+x*.3+uT*.25)*.16*b; float w=wave(x,y)*.35; return sin(s+w)*.62+sin(s*2.13+1.7+w*1.6)*.3+sin(s*4.7+y*.1)*.07+sin(s*.5+uT*.12)*.22+w*.3; }
 void main(){ float side=sign(vW.x), ax=abs(vW.x), edge=uOpen*13.5; if(ax<edge)discard; float sq=13.5/max(13.5-edge*.72,3.); float x=side*(ax-edge)*sq+side*edge*.0; float y=vW.y; float swag=uOpen*pow(max(0.,1.-(ax-edge)*.12),2.)*.8; x+=side*swag*sin(y*.35);
@@ -31,8 +31,8 @@ void main(){ float side=sign(vW.x), ax=abs(vW.x), edge=uOpen*13.5; if(ax<edge)di
   vec3 l=normalize(vec3(-7.,15.,9.)-vW), l2=normalize(vec3(9.,13.,8.)-vW); float d=max(dot(n,l),0.)*.75+max(dot(n,l2),0.)*.45; float sheen=pow(1.-max(dot(n,v),0.),2.2);
   float ao=smoothstep(-1.15,.7,f); vec3 c=mix(cF,cV,ao*(.18+.82*d)); c+=cV*cL*sheen*.9*(.15+d); float nap=fract(sin(dot(floor(vW.xy*70.),vec2(12.9,78.2)))*43758.5); c*=.94+.1*nap;
   vec2 p1=(vW.xy-vec2(-4.5,5.5))/vec2(7.5,7.5), p2=(vW.xy-vec2(6.5,4.))/vec2(6.,6.5); float pool=exp(-dot(p1,p1))*1.05+exp(-dot(p2,p2))*.8; c*=.13+pool*.62;
-  for(int i=0;i<${WAVES};i++){ vec4 q=uWave[i]; if(q.y>5.||q.w<.5)continue; float h=q.y*3.4; float dx=abs(vW.x-q.x*1.55); float ht=exp(-dx*dx*11.)*smoothstep(h+2.5,h-2.,vW.y)*smoothstep(h-10.,h-1.,vW.y)*exp(-q.y*.6); c+=(q.z<0.?cPart:cYou)*ht*(.1+ao*ao*(.3+d))*abs(q.z)*.8; }
-  float hem=smoothstep(-2.6,-2.2,vW.y); c*=hem; gl_FragColor=vec4(c,1.); }`,
+  for(int i=0;i<${WAVES};i++){ vec4 q=uWave[i]; if(q.y>5.||q.w<.5)continue; float h=q.z<0.?15.-q.y*3.4:q.y*3.4; float dx=abs(vW.x-q.x*1.55); float ht=exp(-dx*dx*11.)*smoothstep(h+2.5,h-2.,vW.y)*smoothstep(h-10.,h-1.,vW.y)*exp(-q.y*.6); c+=(q.z<0.?cPart:cYou)*ht*(.1+ao*ao*(.3+d))*abs(q.z)*.8; }
+  c*=mix(vec3(1.),vec3(1.9,.42,.7),uTurn*.75); float hem=smoothstep(-2.6,-2.2,vW.y); c*=hem; gl_FragColor=vec4(c,1.); }`,
 };
 const SKY = { vertexShader: `varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: /* glsl */ `precision highp float; varying vec2 v; uniform float uT; float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} void main(){ vec3 c=mix(vec3(.95,.33,.12),vec3(.36,.07,.16),smoothstep(.27,.36,v.y)); c=mix(c,vec3(.02,.012,.05),smoothstep(.33,.5,v.y)); vec2 g=v*vec2(150.,80.); vec2 i=floor(g),f=fract(g)-.5; float r=h(i); float s=step(.955,r)*smoothstep(.16,.0,length(f-(vec2(h(i+3.),h(i+7.))-.5)*.6)); c+=s*(.5+.5*sin(uT*(1.+r*3.)+r*90.))*smoothstep(.35,.45,v.y)*1.2; gl_FragColor=vec4(c,1.); }` };
 const STRING = {
@@ -48,13 +48,13 @@ export class Grand {
   private white!: T.InstancedMesh; private black!: T.InstancedMesh; private white2!: T.InstancedMesh; private black2!: T.InstancedMesh; private bars!: T.InstancedMesh; private slot: number[] = [];
   private key = Array.from({ length: KEYS }, () => ({ x: 0, v: 0, hold: 0, glow: 0, who: 1, level: 0, want: 0 })); private data = new Float32Array(KEYS * 4); private tex: T.DataTexture;
   private wave = Array.from({ length: WAVES }, () => new T.Vector4(0, 99, 0, 0)); private wi = 0; private si = 0; private kept = 0; private seeds!: T.BufferGeometry; private u: Record<string, T.IUniform>; private glow = new T.PointLight("#ffb347", 0, 5, 1.6);
-  private t = 0; private last = 0; private raf = 0; private prog = 0; private goal = 0; private mid = 0; private midGoal = 0; private ptr = { x: 0, y: 0, tx: 0, ty: 0 }; private hover = -1; private still: boolean; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private trash: (T.Material | T.BufferGeometry | T.Texture)[] = []; private vis = () => this.run(); private ray = new T.Raycaster(); private stage: boolean; private ok = false;
-  constructor(private el: HTMLElement, o: { look?: string; still?: boolean; lite?: boolean; stage?: boolean } = {}) {
+  private turn = 0; turnGoal = 0; private lamp!: T.SpotLight; private t = 0; private last = 0; private raf = 0; private prog = 0; private goal = 0; private mid = 0; private midGoal = 0; private ptr = { x: 0, y: 0, tx: 0, ty: 0 }; private hover = -1; private still: boolean; setStill(v: boolean) { this.still = v; this.run(); } private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private trash: (T.Material | T.BufferGeometry | T.Texture)[] = []; private vis = () => this.run(); private ray = new T.Raycaster(); private stage: boolean; private ok = false;
+  constructor(private el: HTMLElement, o: { look?: string; still?: boolean; lite?: boolean; stage?: boolean; onLost?: () => void } = {}) {
     this.still = !!o.still; this.stage = !!o.stage; const L = LOOKS[o.look ?? "emerald"] ?? LOOKS.emerald, col = (h: string) => new T.Color(h);
-    const r = (this.r = new T.WebGLRenderer({ antialias: false, powerPreference: "high-performance" })); this.canvas = r.domElement; r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; el.appendChild(r.domElement); r.domElement.setAttribute("aria-hidden", "true");
+    const r = (this.r = new T.WebGLRenderer({ antialias: false, powerPreference: "high-performance" })); this.canvas = r.domElement; r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; el.appendChild(r.domElement); r.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (this.ok) o.onLost?.(); }); r.domElement.setAttribute("aria-hidden", "true");
     const pm = new T.PMREMGenerator(r), room = new RoomEnvironment(), env = pm.fromScene(room, 0.03).texture; this.scene.environment = env; this.scene.environmentIntensity = 0.34; this.trash.push(env); pm.dispose(); room.dispose(); this.scene.background = col("#0a0204");
     this.tex = new T.DataTexture(this.data, KEYS, 1, T.RGBAFormat, T.FloatType); this.trash.push(this.tex);
-    this.u = { uT: { value: 0 }, uOpen: { value: 0 }, uWave: { value: this.wave }, uKeys: { value: this.tex }, uPx: { value: 1 }, cV: { value: col(L.velvet) }, cF: { value: col(L.fold) }, cL: { value: col(L.lamp) }, cYou: { value: col(L.you) }, cPart: { value: col(L.partner) } };
+    this.u = { uT: { value: 0 }, uOpen: { value: 0 }, uWave: { value: this.wave }, uKeys: { value: this.tex }, uPx: { value: 1 }, uTurn: { value: 0 }, cV: { value: col(L.velvet) }, cF: { value: col(L.fold) }, cL: { value: col(L.lamp) }, cYou: { value: col(L.you) }, cPart: { value: col(L.partner) } };
     this.build(!!o.lite);
     const rt = new T.WebGLRenderTarget(2, 2, { samples: 4, type: T.HalfFloatType }); this.fx = new EffectComposer(r, rt); this.fx.addPass(new RenderPass(this.scene, this.cam)); this.bloom = new UnrealBloomPass(new T.Vector2(2, 2), 0.16, 0.5, 1); this.fx.addPass(this.bloom); this.fx.addPass(new OutputPass());
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(el); this.size(); this.ok = true;
@@ -89,7 +89,7 @@ export class Grand {
     // stage, curtain, night beyond it
     const floor = this.mesh(new T.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: "#2b1409", roughness: 0.62, envMapIntensity: 0.4 }), 0, -2.6, 0); floor.castShadow = false;
     const plane = (w2: number, h: number, sh: object, y: number, z: number) => { const g = new T.PlaneGeometry(w2, h), m = new T.ShaderMaterial({ ...sh, uniforms: this.u }); const o = new T.Mesh(g, m); o.position.set(0, y, z); S.add(o); this.trash.push(g, m); }; plane(80, 22, CURTAIN, 8, -11.5); plane(110, 60, SKY, 14, -34);
-    const key = new T.SpotLight("#fff0d4", 300, 40, 0.5, 0.7, 2); key.position.set(-5, 13, 9); key.target.position.set(0.5, 0, -1.5); key.castShadow = !lite; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; S.add(key, key.target); const rimL = new T.SpotLight("#ffd0a0", 260, 40, 0.6, 0.8, 2); rimL.position.set(9, 10, -7); rimL.target.position.set(0, 0, -2); S.add(rimL, rimL.target); S.add(this.glow);
+    const key = new T.SpotLight("#fff0d4", 300, 40, 0.5, 0.7, 2); key.position.set(-5, 13, 9); key.target.position.set(0.5, 0, -1.5); key.castShadow = !lite; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; S.add(key, key.target); this.lamp = key; const rimL = new T.SpotLight("#ffd0a0", 260, 40, 0.6, 0.8, 2); rimL.position.set(9, 10, -7); rimL.target.position.set(0, 0, -2); S.add(rimL, rimL.target); S.add(this.glow);
     const g = (this.seeds = new T.BufferGeometry()); for (const nm of ["position", "vel", "col"]) g.setAttribute(nm, new T.BufferAttribute(new Float32Array(SEEDS * 3), 3)); g.setAttribute("life", new T.BufferAttribute(new Float32Array(SEEDS * 2).fill(-99), 2)); const pm = new T.ShaderMaterial({ ...SEED, uniforms: this.u, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), pts = new T.Points(g, pm); pts.frustumCulled = false; S.add(pts); this.trash.push(g, pm);
   }
   private size() { const w = Math.max(2, this.el.clientWidth), h = Math.max(2, this.el.clientHeight); this.r.setSize(w, h); this.fx.setPixelRatio(this.r.getPixelRatio()); this.fx.setSize(w, h); this.cam.aspect = w / h; this.cam.fov = w < h ? 50 : 40; this.cam.updateProjectionMatrix(); this.u.uPx.value = h * this.r.getPixelRatio(); if (this.still && this.ok) this.draw(0); }
@@ -106,30 +106,35 @@ export class Grand {
   onKeys(sx: number, sy: number) { this.ray.setFromCamera(new T.Vector2(sx * 2 - 1, 1 - sy * 2), this.cam); const { origin: o, direction: d } = this.ray.ray, t = -o.y / d.y, z = o.z + d.z * t; return t > 0 && z > -0.15 && z < 1.7; }
   strike(midi: number, force: number, who: "you" | "partner" | "plain", lead: boolean, keep = true) {
     const i = midi - 21, k = this.key[i]; if (!k) return; const sg = who === "partner" ? -1 : 1, x = KEY_X[i]; k.hold = 0.24; k.glow = Math.min(1.3, 0.65 + force * 0.6) * (who === "plain" ? 0.3 : 1); k.who = sg;
-    if (this.still) { k.x = 1; this.draw(0); window.setTimeout(() => { k.x = 0; k.glow = 0; this.draw(0); }, 600); return; }
+    if (this.still) { if (lead && keep && who !== "plain") this.hang(midi, sg < 0); k.x = 1; this.draw(0); window.setTimeout(() => { k.x = 0; k.glow = 0; this.draw(0); }, 600); return; }
     this.wave[this.wi++ % WAVES].set(x, 0, sg * (0.5 + force * 0.6), who === "plain" ? 0 : 1); const c = (sg < 0 ? this.u.cPart : this.u.cYou).value as T.Color; this.glow.color.copy(c); this.glow.position.set(x, 0.35, 0.9); this.glow.intensity = 1 + force * 1.6; if (!lead || who === "plain") return;
     for (let n = 0; n < 8; n++) this.seed(x, 0.3, 0.2, (Math.random() - 0.5) * 0.7, 0.5 + Math.random() * 1.6, (Math.random() - 0.5) * 0.4, c, 0.8 + Math.random());
-    if (!keep) return; const q = this.kept++, wide = this.narrow ? 2.6 : 8, hx = ((q % 28) / 27) * 2 * wide - wide, hy = 4.4 + (midi - 40) * 0.09; this.seed(hx, hy, -16, x - hx, 0.5 - hy, 16, c, 900);
+    if (keep) this.hang(midi, sg < 0);
   }
-  private seed(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: T.Color, life: number) { const i = this.si++ % SEEDS, a = this.seeds.attributes; a.position.setXYZ(i, x, y, z); a.vel.setXYZ(i, vx, vy, vz); a.col.setXYZ(i, c.r, c.g, c.b); a.life.setXY(i, this.t, life); for (const n in a) (a[n] as T.BufferAttribute).needsUpdate = true; }
+  private hang(midi: number, partner: boolean) { const x = KEY_X[midi - 21], c = (partner ? this.u.cPart : this.u.cYou).value as T.Color, q = this.kept++, wide = this.narrow ? 2.6 : 8, hx = ((q % 28) / 27) * 2 * wide - wide, hy = 4.4 + (midi - 40) * 0.09; this.seed(hx, hy, -16, x - hx, 0.5 - hy, 16, c, 900);
+  }
+  private seed(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: T.Color, life: number) { const i = life > 100 ? (this.kept - 1) % 1000 : 1000 + (this.si++ % (SEEDS - 1000)), a = this.seeds.attributes; a.position.setXYZ(i, x, y, z); a.vel.setXYZ(i, vx, vy, vz); a.col.setXYZ(i, c.r, c.g, c.b); a.life.setXY(i, this.still ? this.t - 9 : this.t, life); for (const n in a) (a[n] as T.BufferAttribute).needsUpdate = true; }
   levels(v: ArrayLike<number> | null) { this.key.forEach((k, i) => { k.want = v ? v[i] : 0; if (this.still) k.level = k.want; }); if (this.still) this.draw(0); }
   point(x: number, y: number, on: boolean) { this.ptr.tx = x * 2 - 1; this.ptr.ty = 1 - y * 2; this.hover = on && this.onKeys(x, y) ? this.keyAt(x, y) - 21 : -1; }
   private run() { cancelAnimationFrame(this.raf); if (this.still) { if (this.ok) this.draw(0); return; } if (document.hidden || !this.seen) return; this.last = performance.now(); const f = (n: number) => { this.raf = requestAnimationFrame(f); const dt = Math.min(0.05, Math.max(0, (n - this.last) / 1000)); this.fps = lerp(this.fps, 1000 / Math.max(1, n - this.last), 0.05); this.last = n; this.draw(dt); }; this.raf = requestAnimationFrame(f); }
   private m4 = new T.Matrix4(); private c1 = new T.Color(); private ivoryC = new T.Color("#fffaf0"); private ebonyC = new T.Color("#0c0a0a");
   private draw(dt: number) {
+    if (!this.ok) return;
     this.t += dt; this.u.uT.value = this.t; const P = this.ptr, k6 = 1 - Math.exp(-dt * 5); P.x = lerp(P.x, P.tx, k6); P.y = lerp(P.y, P.ty, k6); this.prog = this.still ? this.goal : lerp(this.prog, this.goal, 1 - Math.exp(-dt * 4.5)); this.mid = this.still ? this.midGoal : lerp(this.mid, this.midGoal, k6);
     let A = STAGE, B = STAGE, f = 0; if (!this.stage) { const p = Math.max(0, Math.min(SHOTS.length - 1.0001, this.prog)); A = SHOTS[Math.floor(p)]; B = SHOTS[Math.floor(p) + 1]; f = ease(p % 1); } const m = (a: number, b: number) => lerp(a, b, f), odds = m(A.odds, B.odds); this.u.uOpen.value = m(A.open, B.open);
     const asp = this.cam.aspect, fit = this.narrow ? 0.92 : Math.max(1, 1.82 / asp), sx = this.narrow ? this.mid : 0, sway = this.still ? 0 : Math.sin(this.t * 0.35) * 0.06;
+    if (this.narrow) { if (A.phone) A = { ...A, ...A.phone }; if (B.phone) B = { ...B, ...B.phone }; }
     const look = new T.Vector3(m(A.look[0], B.look[0]) * (this.narrow ? 0.4 : 1) + sx, m(A.look[1], B.look[1]) - (this.narrow ? (this.stage ? 1.15 : 0.7) * (1 - this.u.uOpen.value) : 0), m(A.look[2], B.look[2])); this.cam.position.set(m(A.eye[0], B.eye[0]) * (this.narrow ? 0.5 : 1) + sx + P.x * 0.35 + sway, m(A.eye[1], B.eye[1]) + P.y * 0.16 + sway * 0.5, m(A.eye[2], B.eye[2])).sub(look).multiplyScalar(fit).add(look); this.cam.lookAt(look); this.cam.updateMatrixWorld();
     const you = this.u.cYou.value as T.Color, part = this.u.cPart.value as T.Color, M = this.m4;
     for (let i = 0; i < KEYS; i++) {
       const k = this.key[i], bl = isBlack(i + 21); k.hold = Math.max(0, k.hold - dt); const to = k.hold > 0 ? 1 : this.hover === i ? 0.22 : 0; if (!this.still) { k.v += ((to - k.x) * 900 - k.v * 46) * Math.min(dt, 0.02); k.x += k.v * Math.min(dt, 0.02); k.glow *= Math.exp(-dt * 1.9); k.level = lerp(k.level, k.want, 1 - Math.exp(-dt * 8)); }
       M.makeRotationX(k.x * (bl ? 0.075 : 0.07)); M.setPosition(KEY_X[i], bl ? 0.04 : 0, 0.02); const s = this.slot[i], W1 = bl ? this.black : this.white, W2 = bl ? this.black2 : this.white2; W1.setMatrixAt(s, M); W2.setMatrixAt(s, M);
       this.c1.copy(bl ? this.ebonyC : this.ivoryC).lerp(k.who < 0 ? part : you, Math.min(0.92, k.glow)); W1.setColorAt(s, this.c1); W2.setColorAt(s, this.c1);
-      const h = Math.max(0.0001, k.level * odds * 1.7); M.makeScale(1, h, 1); M.setPosition(KEY_X[i], 0.16, 0.06); this.bars.setMatrixAt(i, M); this.data.set([Math.min(1, k.glow), k.who, 0, 0], i * 4);
+      const h = Math.max(0.0001, k.level * odds * 1.7); M.makeScale(h < 0.004 ? 0 : 1, h, 1); M.setPosition(KEY_X[i], 0.16, 0.06); this.bars.setMatrixAt(i, M); this.data.set([Math.min(1, k.glow), k.who, 0, 0], i * 4);
     }
     for (const o of [this.white, this.black, this.white2, this.black2]) { o.instanceMatrix.needsUpdate = true; o.instanceColor!.needsUpdate = true; } this.bars.instanceMatrix.needsUpdate = true; this.bars.visible = odds > 0.02; this.tex.needsUpdate = true; for (const w of this.wave) w.y += dt; this.glow.intensity *= Math.exp(-dt * 3);
+    this.turn = lerp(this.turn, this.turnGoal, 1 - Math.exp(-dt * 2.5)); this.u.uTurn.value = this.turn; this.lamp.color.set("#fff0d4").lerp(this.c1.set("#ff8fb0"), this.turn * 0.8);
     this.fx.render();
   }
-  close() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.io.disconnect(); document.removeEventListener("visibilitychange", this.vis); this.trash.forEach((x) => x.dispose()); this.bloom.dispose(); this.fx.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.canvas.remove(); }
+  close() { this.ok = false; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.io.disconnect(); document.removeEventListener("visibilitychange", this.vis); this.trash.forEach((x) => x.dispose()); this.bloom.dispose(); this.fx.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.canvas.remove(); }
 }
