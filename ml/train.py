@@ -25,7 +25,7 @@ def losses(net, b):
     prev, d, g, c, m = b
     top, low, ng, nd = net(prev, d, g, c)
     ce = lambda lo, y, mm: (F.cross_entropy(lo.reshape(-1, lo.shape[-1]), y.reshape(-1), reduction='none') * mm.reshape(-1)).sum() / mm.sum().clamp(min=1)
-    lt = ce(top, c[..., 0], m)
+    lt = ce(top, c[..., 0].clamp(max=NP_ - 1), m)   # padding is masked out
     ml = m.unsqueeze(-1) * torch.cat([torch.ones_like(m).unsqueeze(-1), (c[..., 1:K - 1] != STOP).float()], -1)
     ll = ce(low, c[..., 1:], ml)
     m2 = m[:, 1:]; lg = ce(ng[:, :-1], g[:, 1:], m2); ld = ce(nd[:, :-1], d[:, 1:], m2)
