@@ -17,6 +17,8 @@ const SHOTS: Shot[] = [
   { eye: [0, 3.5, 10.4], look: [0, 4.2, -8], odds: 0, open: 1 },
 ];
 const STAGE: Shot = { eye: [0, 5.4, 8.6], look: [0, 1.35, -1.4], odds: 0, open: 0 };
+// a phone on its side: closer, with the keys above the buttons
+const SIDE: Shot = { eye: [0, 4.8, 6.7], look: [0, 0.5, 0.4], odds: 0, open: 0 };
 const W = 0.23, KEYS = 88, WAVES = 12, SEEDS = 1400, BLACK = new Set([1, 3, 6, 8, 10]);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t, ease = (t: number) => t * t * (3 - 2 * t), isBlack = (m: number) => BLACK.has(m % 12);
 /** x of the middle of every key, low A to high C. */
@@ -121,8 +123,8 @@ export class Grand {
   private draw(dt: number) {
     if (!this.ok) return;
     this.t += dt; this.u.uT.value = this.t; const P = this.ptr, k6 = 1 - Math.exp(-dt * 5); P.x = lerp(P.x, P.tx, k6); P.y = lerp(P.y, P.ty, k6); this.prog = this.still ? this.goal : lerp(this.prog, this.goal, 1 - Math.exp(-dt * 4.5)); this.mid = this.still ? this.midGoal : lerp(this.mid, this.midGoal, k6);
-    let A = STAGE, B = STAGE, f = 0; if (!this.stage) { const p = Math.max(0, Math.min(SHOTS.length - 1.0001, this.prog)); A = SHOTS[Math.floor(p)]; B = SHOTS[Math.floor(p) + 1]; f = ease(p % 1); } const m = (a: number, b: number) => lerp(a, b, f), odds = m(A.odds, B.odds); this.u.uOpen.value = m(A.open, B.open);
-    const asp = this.cam.aspect, fit = this.narrow ? 0.92 : Math.max(1, 1.82 / asp), sx = this.narrow ? this.mid : 0, sway = this.still ? 0 : Math.sin(this.t * 0.35) * 0.06;
+    const side = this.stage && !this.narrow && this.el.clientHeight < 480; let A = side ? SIDE : STAGE, B = A, f = 0; if (!this.stage) { const p = Math.max(0, Math.min(SHOTS.length - 1.0001, this.prog)); A = SHOTS[Math.floor(p)]; B = SHOTS[Math.floor(p) + 1]; f = ease(p % 1); } const m = (a: number, b: number) => lerp(a, b, f), odds = m(A.odds, B.odds); this.u.uOpen.value = m(A.open, B.open);
+    const asp = this.cam.aspect, fit = this.narrow ? 0.92 : Math.max(1, (side ? 2.4 : 1.82) / asp), sx = this.narrow ? this.mid : 0, sway = this.still ? 0 : Math.sin(this.t * 0.35) * 0.06;
     if (this.narrow) { if (A.phone) A = { ...A, ...A.phone }; if (B.phone) B = { ...B, ...B.phone }; }
     const look = new T.Vector3(m(A.look[0], B.look[0]) * (this.narrow ? 0.4 : 1) + sx, m(A.look[1], B.look[1]) - (this.narrow ? (this.stage ? 1.15 : 0.7) * (1 - this.u.uOpen.value) : 0), m(A.look[2], B.look[2])); this.cam.position.set(m(A.eye[0], B.eye[0]) * (this.narrow ? 0.5 : 1) + sx + P.x * 0.35 + sway, m(A.eye[1], B.eye[1]) + P.y * 0.16 + sway * 0.5, m(A.eye[2], B.eye[2])).sub(look).multiplyScalar(fit).add(look); this.cam.lookAt(look); this.cam.updateMatrixWorld();
     const you = this.u.cYou.value as T.Color, part = this.u.cPart.value as T.Color, M = this.m4;

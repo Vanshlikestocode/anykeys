@@ -1,4 +1,4 @@
-# PRD: Easy Instrument (working title; the user picks the name)
+# PRD: Anykeys
 
 ## Promise
 Tap, slide or press one switch, and it sounds like you can play. You decide when, how hard, and whether the music rises or

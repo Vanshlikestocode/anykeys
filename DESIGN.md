@@ -1,4 +1,4 @@
-# Design: Easy Instrument (working title)
+# Design: Anykeys
 
 **The one doubt:** "I can't play. Will it sound good, and will it really be *me*?"
 **The moment that removes it:** the visitor presses keys and hears piano within seconds; then hears the same taps without the AI.

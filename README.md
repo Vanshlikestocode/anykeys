@@ -1,4 +1,4 @@
-# Easy Instrument (working title)
+# Anykeys
 
 A grand piano anybody can play. Press any of 88 keys, type, or use a single switch. A small AI on your device helps you land on good notes, then plays back when you pause.
 
@@ -12,6 +12,7 @@ Then open http://localhost:3936.
 ```bash
 npm run lint && npm run types && npm test && sh tools/serve.sh npm run e2e
 ```
+To test a live copy: `BASE_URL=https://anykeys.vercel.app npm run e2e`. Set `NEXT_PUBLIC_SITE_URL` when building, for share links.
 Browser tests use installed Chrome, muted.
 
 ## How well it works

@@ -21,7 +21,7 @@ export default function Story() {
   const L = p.last;
   return <>
     <div ref={p.box} className={`field${live ? " live" : ""}`} aria-hidden="true" />
-    <header className="top"><Link href="/" className="name">Easy Instrument</Link><div className="set"><Sound p={p} /><Link href="/play" className="btn hot">Play now</Link></div></header>
+    <header className="top"><Link href="/" className="name">Anykeys</Link><div className="set"><Sound p={p} /><Link href="/play" className="btn hot">Play now</Link></div></header>
     <p className="chip early" role="status">{p.status === "tuning" ? "Warming up the piano..." : p.status === "failed" ? "The piano didn't load. Check your connection and play again." : ""}</p>
     <main className="story" data-scene={scene}>
       <section className="scene"><div className="pin hero"><h1 className="loud say"><VariableProximity label="Anybody can play this." fromFontVariationSettings="'wght' 620" toFontVariationSettings="'wght' 900" radius={240} falloff="gaussian" style={{ fontFamily: "inherit" }} /></h1>
