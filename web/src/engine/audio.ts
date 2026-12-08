@@ -6,7 +6,8 @@ export class Piano {
   private buf = new Map<number, AudioBuffer>(); private live: { g: GainNode; s: AudioBufferSourceNode; until: number }[] = [];
   private tape: MediaStreamAudioDestinationNode | null = null;
   constructor() {
-    this.ctx = new AudioContext({ latencyHint: "interactive" });
+    // Smallest buffer on computers (saves 11 ms here); phones keep the safer one so they do not crackle.
+    this.ctx = new AudioContext({ latencyHint: matchMedia("(pointer: coarse)").matches ? "interactive" : 0 });
     const c = this.ctx; this.out = c.createGain(); this.bus = c.createGain(); this.soft = c.createGain();
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; lim.attack.value = 0.002; lim.release.value = 0.2;
     const rev = c.createConvolver(); rev.buffer = this.room(); const wet = c.createGain(); wet.gain.value = 0.32;
