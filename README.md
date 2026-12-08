@@ -2,6 +2,12 @@
 
 A grand piano anybody can play. Press any of 88 keys, type, or use a single switch. A small AI on your device helps you land on good notes, then plays back when you pause.
 
+**[Play it now](https://anykeys.vercel.app)**: no sign-up, works on a computer or phone.
+
+![The piano on its stage, being played](docs/desktop.jpg)
+
+<img src="docs/phone.jpg" alt="Anykeys on a phone" width="280">
+
 ## Run
 ```bash
 cd web && npm ci && npm run build && npm start
