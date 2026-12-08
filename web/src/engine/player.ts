@@ -55,24 +55,26 @@ export class Player {
   }
   /**
    * One press. move: how the tune moves; gap: seconds since the last press; force 0..1; place 0..1: where on the instrument.
+   * key: the piano key (midi) actually pressed. The whole piano is then in reach, and the top note is at most 3 semitones from that key.
    * Returns midi notes, highest first. The first press of a visit starts at the place you touched.
    */
-  press(move: Move, gap: number, force: number, place: number | null): number[] {
+  press(move: Move, gap: number, force: number, place: number | null, key?: number): number[] {
     const { net, mood } = this, { top, low } = net, from = this.prev[0];
     const first = !this.heard; this.heard = true;
     net.step(this.prev, gapBin(gap), 3 + move);
-    const lo = mood.low - LO, hi = mood.high - LO, want = place === null ? null : lo + place * (hi - lo);
+    const lo = key ? 0 : mood.low - LO, hi = key ? NP - 1 : mood.high - LO, want = key ? key - LO : place === null ? null : lo + place * (hi - lo), near = key ? 2 : 9;
     const s = Math.sign(move), [a, b] = SPAN[Math.abs(move)];
     const score = new Float32Array(NP); let any = false;
-    const fits = (i: number) => first ? Math.abs(i - (want ?? from)) <= 5 : (i - from) * (s || 1) >= a && (i - from) * (s || 1) <= b;
+    const fits = (i: number) => key ? Math.abs(i - want!) <= 3 : first ? Math.abs(i - (want ?? from)) <= 5 : (i - from) * (s || 1) >= a && (i - from) * (s || 1) <= b;
     for (let pass = 0; pass < 2 && !any; pass++) // second pass: the gesture ran off the end of the range, so stay inside it
       for (let i = 0; i < NP; i++) {
         const ok = i >= lo - 4 && i <= hi + 4 && (pass === 1 || fits(i));
         score[i] = ok ? top[i] : -Infinity; any ||= ok;
         if (!ok) continue;
         if (pass === 1) score[i] -= Math.abs(i - from) * 0.8;
+        if (key && !first && Math.sign(i - from) !== s) score[i] -= 5; // rise when the hand rises
         if (!mood.home.includes((i + LO) % 12)) score[i] -= mood.pull;
-        if (want !== null) score[i] -= ((i - want) / 9) ** 2; // the same place should sound like the same place
+        if (want !== null) score[i] -= ((i - want) / near) ** 2; // the same place should sound like the same place
       }
     let mx = -Infinity, sum = 0; for (const v of score) if (v > mx) mx = v;
     for (let i = 0; i < NP; i++) sum += this.odds[i] = Math.exp((score[i] - mx) / mood.temp);
@@ -84,7 +86,7 @@ export class Player {
       net.lower(out);
       for (let i = out[k - 1]; i < NP; i++) low[i] = -Infinity;
       for (let i = 0; i < NP; i++) {
-        if (i + LO < 33) low[i] = -Infinity;
+        if (i + LO < 33 && out[0] - i > 4) low[i] = -Infinity;
         else if (!mood.home.includes((i + LO) % 12)) low[i] -= mood.pull;
         if (out.some((n) => n - i === 1 || n - i === 13)) low[i] -= 3; // rub a semitone only when the model insists
       }
