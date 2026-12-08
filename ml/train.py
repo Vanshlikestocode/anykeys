@@ -32,10 +32,12 @@ def losses(net, b):
     acc = ((top.argmax(-1) == c[..., 0]) * m).sum() / m.sum()
     return lt + ll + .4 * lg + .4 * ld, (lt, ll, lg, ld, acc)
 net = Net().to(dev); opt = torch.optim.AdamW(net.parameters(), 1.5e-3, weight_decay=.02); st = dict(step=0, best=9)
-total = 24000
+total = 8000   # shared GPU, about 2 steps/s
 if os.path.exists('data/ckpt.pt'):
     q = torch.load('data/ckpt.pt', weights_only=False); net.load_state_dict(q['net']); opt.load_state_dict(q['opt']); st = q['st']
-vb = [batch([D['val'][i] for i in rng.integers(0, len(D['val']), B)], False) for _ in range(6)]
+keep, rng = rng, np.random.default_rng(1)   # same validation windows in every chunk
+vb = [batch([D['val'][i] for i in rng.integers(0, len(D['val']), B)], False) for _ in range(6)]; rng = keep
+if not st.get('fixed_val'): st.update(best=9, fixed_val=True)
 t0 = time.time(); s0 = st['step']
 while time.time() < t_end and st['step'] < total:
     lr = 1.5e-3 * min(1, st['step'] / 500) * (.5 + .5 * np.cos(np.pi * st['step'] / total)) + 1e-5
