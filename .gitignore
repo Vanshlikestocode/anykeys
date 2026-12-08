@@ -1,0 +1,13 @@
+data/
+review/
+node_modules/
+.next/
+.venv
+.DS_Store
+*.pt
+__pycache__/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.vercel
+.env*
