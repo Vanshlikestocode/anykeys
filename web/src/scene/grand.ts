@@ -12,8 +12,8 @@ const SHOTS: Shot[] = [
   { eye: [0, 4.3, 10], look: [0, 2.35, -2], odds: 0, open: 0 },
   { eye: [0.6, 2.7, 5.4], look: [0, 1.75, -1.2], odds: 1, open: 0 },
   { eye: [-5.2, 3.1, 4.4], look: [1.6, 2.3, -4], odds: 0, open: 0 },
-  { eye: [0.5, 1.75, 3.6], look: [0.1, 1.5, -0.6], odds: 0, open: 0 },
-  { eye: [2.2, 6.2, 7.2], look: [0, 3.1, -5], odds: 0, open: 0.08 },
+  { eye: [1.4, 3.1, 4.6], look: [0.2, 1.2, -0.6], odds: 0, open: 0 },
+  { eye: [2.2, 6.2, 7.2], look: [0, 3.1, -5], odds: 0, open: 0 },
   { eye: [0, 3.5, 10.4], look: [0, 4.2, -8], odds: 0, open: 1 },
 ];
 const STAGE: Shot = { eye: [0, 5.4, 8.6], look: [0, 1.35, -1.4], odds: 0, open: 0 };
@@ -88,7 +88,7 @@ export class Grand {
     for (const [x, z] of [[-5.4, 0.2], [5.4, 0.2], [-3.6, -7.6]]) this.mesh(new T.CylinderGeometry(0.3, 0.17, 2.4, 20), lacquer(), x, -1.7, z);
     // stage, curtain, night beyond it
     const floor = this.mesh(new T.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: "#2b1409", roughness: 0.62, envMapIntensity: 0.4 }), 0, -2.6, 0); floor.castShadow = false;
-    const plane = (w2: number, h: number, sh: object, y: number, z: number) => { const g = new T.PlaneGeometry(w2, h), m = new T.ShaderMaterial({ ...sh, uniforms: this.u }); const o = new T.Mesh(g, m); o.position.set(0, y, z); S.add(o); this.trash.push(g, m); }; plane(46, 22, CURTAIN, 8, -11.5); plane(110, 60, SKY, 14, -34);
+    const plane = (w2: number, h: number, sh: object, y: number, z: number) => { const g = new T.PlaneGeometry(w2, h), m = new T.ShaderMaterial({ ...sh, uniforms: this.u }); const o = new T.Mesh(g, m); o.position.set(0, y, z); S.add(o); this.trash.push(g, m); }; plane(80, 22, CURTAIN, 8, -11.5); plane(110, 60, SKY, 14, -34);
     const key = new T.SpotLight("#fff0d4", 300, 40, 0.5, 0.7, 2); key.position.set(-5, 13, 9); key.target.position.set(0.5, 0, -1.5); key.castShadow = !lite; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; S.add(key, key.target); const rimL = new T.SpotLight("#ffd0a0", 260, 40, 0.6, 0.8, 2); rimL.position.set(9, 10, -7); rimL.target.position.set(0, 0, -2); S.add(rimL, rimL.target); S.add(this.glow);
     const g = (this.seeds = new T.BufferGeometry()); for (const nm of ["position", "vel", "col"]) g.setAttribute(nm, new T.BufferAttribute(new Float32Array(SEEDS * 3), 3)); g.setAttribute("life", new T.BufferAttribute(new Float32Array(SEEDS * 2).fill(-99), 2)); const pm = new T.ShaderMaterial({ ...SEED, uniforms: this.u, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), pts = new T.Points(g, pm); pts.frustumCulled = false; S.add(pts); this.trash.push(g, pm);
   }
@@ -109,7 +109,7 @@ export class Grand {
     if (this.still) { k.x = 1; this.draw(0); window.setTimeout(() => { k.x = 0; k.glow = 0; this.draw(0); }, 600); return; }
     this.wave[this.wi++ % WAVES].set(x, 0, sg * (0.5 + force * 0.6), who === "plain" ? 0 : 1); const c = (sg < 0 ? this.u.cPart : this.u.cYou).value as T.Color; this.glow.color.copy(c); this.glow.position.set(x, 0.35, 0.9); this.glow.intensity = 1 + force * 1.6; if (!lead || who === "plain") return;
     for (let n = 0; n < 8; n++) this.seed(x, 0.3, 0.2, (Math.random() - 0.5) * 0.7, 0.5 + Math.random() * 1.6, (Math.random() - 0.5) * 0.4, c, 0.8 + Math.random());
-    if (!keep) return; const q = this.kept++, wide = this.narrow ? 2.6 : 8, hx = ((q % 60) / 59) * 2 * wide - wide, hy = 4.4 + (midi - 40) * 0.09; this.seed(hx, hy, -16, x - hx, 0.5 - hy, 16, c, 900);
+    if (!keep) return; const q = this.kept++, wide = this.narrow ? 2.6 : 8, hx = ((q % 28) / 27) * 2 * wide - wide, hy = 4.4 + (midi - 40) * 0.09; this.seed(hx, hy, -16, x - hx, 0.5 - hy, 16, c, 900);
   }
   private seed(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: T.Color, life: number) { const i = this.si++ % SEEDS, a = this.seeds.attributes; a.position.setXYZ(i, x, y, z); a.vel.setXYZ(i, vx, vy, vz); a.col.setXYZ(i, c.r, c.g, c.b); a.life.setXY(i, this.t, life); for (const n in a) (a[n] as T.BufferAttribute).needsUpdate = true; }
   levels(v: ArrayLike<number> | null) { this.key.forEach((k, i) => { k.want = v ? v[i] : 0; if (this.still) k.level = k.want; }); if (this.still) this.draw(0); }
@@ -120,7 +120,7 @@ export class Grand {
     this.t += dt; this.u.uT.value = this.t; const P = this.ptr, k6 = 1 - Math.exp(-dt * 5); P.x = lerp(P.x, P.tx, k6); P.y = lerp(P.y, P.ty, k6); this.prog = this.still ? this.goal : lerp(this.prog, this.goal, 1 - Math.exp(-dt * 4.5)); this.mid = this.still ? this.midGoal : lerp(this.mid, this.midGoal, k6);
     let A = STAGE, B = STAGE, f = 0; if (!this.stage) { const p = Math.max(0, Math.min(SHOTS.length - 1.0001, this.prog)); A = SHOTS[Math.floor(p)]; B = SHOTS[Math.floor(p) + 1]; f = ease(p % 1); } const m = (a: number, b: number) => lerp(a, b, f), odds = m(A.odds, B.odds); this.u.uOpen.value = m(A.open, B.open);
     const asp = this.cam.aspect, fit = this.narrow ? 0.92 : Math.max(1, 1.82 / asp), sx = this.narrow ? this.mid : 0, sway = this.still ? 0 : Math.sin(this.t * 0.35) * 0.06;
-    const look = new T.Vector3(m(A.look[0], B.look[0]) * (this.narrow ? 0.4 : 1) + sx, m(A.look[1], B.look[1]), m(A.look[2], B.look[2])); this.cam.position.set(m(A.eye[0], B.eye[0]) * (this.narrow ? 0.5 : 1) + sx + P.x * 0.35 + sway, m(A.eye[1], B.eye[1]) + P.y * 0.16 + sway * 0.5, m(A.eye[2], B.eye[2])).sub(look).multiplyScalar(fit).add(look); this.cam.lookAt(look); this.cam.updateMatrixWorld();
+    const look = new T.Vector3(m(A.look[0], B.look[0]) * (this.narrow ? 0.4 : 1) + sx, m(A.look[1], B.look[1]) - (this.narrow ? (this.stage ? 1.15 : 0.7) * (1 - this.u.uOpen.value) : 0), m(A.look[2], B.look[2])); this.cam.position.set(m(A.eye[0], B.eye[0]) * (this.narrow ? 0.5 : 1) + sx + P.x * 0.35 + sway, m(A.eye[1], B.eye[1]) + P.y * 0.16 + sway * 0.5, m(A.eye[2], B.eye[2])).sub(look).multiplyScalar(fit).add(look); this.cam.lookAt(look); this.cam.updateMatrixWorld();
     const you = this.u.cYou.value as T.Color, part = this.u.cPart.value as T.Color, M = this.m4;
     for (let i = 0; i < KEYS; i++) {
       const k = this.key[i], bl = isBlack(i + 21); k.hold = Math.max(0, k.hold - dt); const to = k.hold > 0 ? 1 : this.hover === i ? 0.22 : 0; if (!this.still) { k.v += ((to - k.x) * 900 - k.v * 46) * Math.min(dt, 0.02); k.x += k.v * Math.min(dt, 0.02); k.glow *= Math.exp(-dt * 1.9); k.level = lerp(k.level, k.want, 1 - Math.exp(-dt * 8)); }

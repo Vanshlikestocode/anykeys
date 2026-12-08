@@ -1,0 +1,5 @@
+// Silent walkthrough video into ../review. Needs the server on 3936.
+import { chromium } from "@playwright/test"; import { renameSync } from "node:fs";
+const b = await chromium.launch({ channel: "chrome", args: ["--mute-audio", "--use-angle=metal"] }), c = await b.newContext({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: "../review", size: { width: 1280, height: 800 } } }), p = await c.newPage();
+await p.goto("http://localhost:3936/"); await p.waitForTimeout(3500); for (const x of [.4, .45, .5, .58, .54, .48, .62, .5]) { await p.mouse.move(1280 * x, 650, { steps: 6 }); await p.mouse.click(1280 * x, 650); await p.waitForTimeout(260); } await p.waitForTimeout(5500);
+const end = await p.evaluate(() => document.body.scrollHeight - innerHeight); for (let y = 0; y <= end; y += 22) { await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(40); } await p.waitForTimeout(3500); const v = p.video(); await c.close(); renameSync(await v.path(), "../review/walkthrough.webm"); await b.close();
